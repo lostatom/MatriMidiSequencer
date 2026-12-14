@@ -3,6 +3,8 @@
 **An Open-Source 16-Step Analog Pin-Matrix MIDI Sequencer (Audio Unit MIDI FX `aumi` & Standalone) for Logic Pro & macOS**  
 *Un séquenceur MIDI analogique matriciel 16 pas open-source (Audio Unit MIDI FX `aumi` & Standalone) pour Logic Pro et macOS*
 
+![MatriMidiSequencer in Logic Pro](docs/screenshot.png)
+
 ---
 
 ## Dedication / Hommage
