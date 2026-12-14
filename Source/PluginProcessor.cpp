@@ -109,9 +109,9 @@ MyDreamSequencerProcessor::MyDreamSequencerProcessor()
     cacheParameterPointers();
 
     const auto& presets = mds::getFactoryPresets();
-    patternBank[0] = presetToSlot(presets[0], true); // Berlin School 16
+    patternBank[0] = presetToSlot(presets[0], true); // Equinoxe Matrix
     for (int i = 1; i < kNumPatterns; ++i)
-        patternBank[static_cast<size_t>(i)] = presetToSlot(presets[7], false); // Init Pulse, unpopulated
+        patternBank[static_cast<size_t>(i)] = presetToSlot(mds::getInitPreset(), false); // Init Pulse, unpopulated
 
     currentPatternIndex.store(0, std::memory_order_relaxed);
     loadPatternIntoAPVTS(patternBank[0]);
@@ -352,7 +352,7 @@ void MyDreamSequencerProcessor::selectPattern(int slotIndex)
 
         if (!patternBank[static_cast<size_t>(target)].populated)
         {
-            patternBank[static_cast<size_t>(target)] = presetToSlot(mds::getFactoryPresets()[7], true);
+            patternBank[static_cast<size_t>(target)] = presetToSlot(mds::getInitPreset(), true);
         }
 
         loadPatternIntoAPVTS(patternBank[static_cast<size_t>(target)]);
@@ -394,7 +394,7 @@ void MyDreamSequencerProcessor::pasteToCurrentPattern()
 void MyDreamSequencerProcessor::clearCurrentPattern()
 {
     const int cur = std::clamp(currentPatternIndex.load(std::memory_order_relaxed), 0, kNumPatterns - 1);
-    patternBank[static_cast<size_t>(cur)] = presetToSlot(mds::getFactoryPresets()[7], true);
+    patternBank[static_cast<size_t>(cur)] = presetToSlot(mds::getInitPreset(), true);
     loadPatternIntoAPVTS(patternBank[static_cast<size_t>(cur)]);
 }
 

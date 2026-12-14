@@ -33,9 +33,31 @@ struct SequencerPreset
     std::array<StepPresetData, 16> steps;
 };
 
-inline const std::array<SequencerPreset, 8>& getFactoryPresets()
+inline const std::array<SequencerPreset, 9>& getFactoryPresets()
 {
-    static const std::array<SequencerPreset, 8> presets {{
+    static const std::array<SequencerPreset, 9> presets {{
+        {
+            "Equinoxe Matrix",
+            3, 0.50f, 0, 1, 16, 0.52f, 0, -1, static_cast<int>(ScaleType::NaturalMinor), 1, 5,
+            {{
+                { 0.00f, 112, true,  false, true,  false },
+                { 0.50f,  84, true,  false, false, false },
+                { 0.36f,  92, true,  false, false, false },
+                { 0.21f,  78, true,  true,  false, false },
+                { 0.00f, 114, true,  false, true,  false },
+                { 0.71f,  96, true,  false, false, false },
+                { 0.50f, 102, true,  true,  false, false },
+                { 0.36f,  80, true,  false, false, false },
+                { 0.14f, 108, true,  false, true,  false },
+                { 0.50f,  88, true,  false, false, false },
+                { 0.64f,  98, true,  true,  false, false },
+                { 0.36f,  82, true,  false, false, false },
+                { 0.00f, 116, true,  false, true,  false },
+                { 0.29f,  86, true,  false, false, false },
+                { 0.50f,  94, true,  false, false, false },
+                { 0.21f,  74, true,  false, false, false }
+            }}
+        },
         {
             "Berlin School 16",
             3, 0.50f, 0, 1, 16, 0.55f, 0, -1, static_cast<int>(ScaleType::NaturalMinor), 1, 5,
@@ -215,6 +237,11 @@ inline const std::array<SequencerPreset, 8>& getFactoryPresets()
     }};
 
     return presets;
+}
+
+inline const SequencerPreset& getInitPreset()
+{
+    return getFactoryPresets().back();
 }
 
 } // namespace mds

@@ -1,7 +1,7 @@
 #include "PluginEditor.h"
 
 MyDreamSequencerEditor::MyDreamSequencerEditor(MyDreamSequencerProcessor& p)
-    : AudioProcessorEditor(&p), processor(p)
+    : AudioProcessorEditor(&p), processor(p), pinMatrix(p.getAPVTS())
 {
     setLookAndFeel(&lookAndFeel);
 
@@ -216,6 +216,9 @@ MyDreamSequencerEditor::MyDreamSequencerEditor(MyDreamSequencerProcessor& p)
     presetLabel.setColour(juce::Label::textColourId, mds::Palette::silkscreenDim);
     addAndMakeVisible(presetLabel);
 
+    // Center Ghielmetti Pin-Matrix
+    addAndMakeVisible(pinMatrix);
+
     // 16 Step Columns
     for (int i = 0; i < 16; ++i)
     {
@@ -251,7 +254,7 @@ MyDreamSequencerEditor::MyDreamSequencerEditor(MyDreamSequencerProcessor& p)
     addAndMakeVisible(shiftRightBtn);
     addAndMakeVisible(panicBtn);
 
-    setSize(1140, 696);
+    setSize(1180, 760);
     updatePatternBankButtons();
     startTimerHz(30);
     timerCallback();
@@ -313,6 +316,10 @@ void MyDreamSequencerEditor::timerCallback()
     const int oct = static_cast<int>(apvts.getRawParameterValue("octave")->load());
     const auto scale = static_cast<mds::ScaleType>(static_cast<int>(apvts.getRawParameterValue("scale")->load()));
     const int range = static_cast<int>(apvts.getRawParameterValue("pitchRange")->load()) + 1;
+    const int startStep = static_cast<int>(apvts.getRawParameterValue("startStep")->load());
+    const int endStep = static_cast<int>(apvts.getRawParameterValue("endStep")->load());
+
+    pinMatrix.setDisplayState(uiCurrentStep, root, oct, scale, range, startStep, endStep);
 
     for (int i = 0; i < 16; ++i)
     {
@@ -379,22 +386,28 @@ void MyDreamSequencerEditor::paint(juce::Graphics& g)
 {
     g.fillAll(mds::Palette::faceplate);
 
-    // Top & bottom Eurorack silver rails
-    g.setColour(mds::Palette::railMetal.withAlpha(0.22f));
-    g.fillRect(0, 0, getWidth(), 18);
-    g.fillRect(0, getHeight() - 14, getWidth(), 14);
+    // Walnut wood side cheeks
+    mds::ModularLookAndFeel::drawWoodCheek(g, { 0.0f, 0.0f, 16.0f, static_cast<float>(getHeight()) }, true);
+    mds::ModularLookAndFeel::drawWoodCheek(g, { static_cast<float>(getWidth()) - 16.0f, 0.0f, 16.0f, static_cast<float>(getHeight()) }, false);
 
-    // 4 corner rack screws
-    mds::ModularLookAndFeel::drawRackScrew(g, { 16.0f, 9.0f }, 5.5f);
-    mds::ModularLookAndFeel::drawRackScrew(g, { static_cast<float>(getWidth()) - 16.0f, 9.0f }, 5.5f);
-    mds::ModularLookAndFeel::drawRackScrew(g, { 16.0f, static_cast<float>(getHeight()) - 7.0f }, 5.0f);
-    mds::ModularLookAndFeel::drawRackScrew(g, { static_cast<float>(getWidth()) - 16.0f, static_cast<float>(getHeight()) - 7.0f }, 5.0f);
+    // Top metallic nameplate
+    g.setColour(mds::Palette::railMetal.withAlpha(0.18f));
+    g.fillRect(16, 0, getWidth() - 32, 24);
+    g.setColour(mds::Palette::panelBorder);
+    g.drawLine(16.0f, 24.0f, static_cast<float>(getWidth() - 16), 24.0f, 1.0f);
 
-    // Module title silkscreen
+    g.setColour(mds::Palette::amber);
+    g.setFont(juce::Font(juce::FontOptions(12.5f, juce::Font::bold)));
+    g.drawText("GEISS  //  MATRISEQUENCER 250", 26, 2, 320, 20, juce::Justification::centredLeft);
+
     g.setColour(mds::Palette::silkscreen);
-    g.setFont(juce::Font(juce::FontOptions(13.0f, juce::Font::bold)));
-    g.drawText("MDS-16  //  MY DREAM SEQUENCER  //  16-STEP ANALOG MIDI SEQUENCER",
-               40, 2, getWidth() - 80, 16, juce::Justification::centred);
+    g.setFont(juce::Font(juce::FontOptions(11.5f, juce::Font::bold)));
+    g.drawText("16-STEP ANALOG PIN-MATRIX MIDI SEQUENCER",
+               340, 2, getWidth() - 680, 20, juce::Justification::centred);
+
+    g.setColour(mds::Palette::silkscreenDim);
+    g.setFont(juce::Font(juce::FontOptions(10.0f, juce::Font::bold)));
+    g.drawText("EQUINOXE EDITION", getWidth() - 226, 2, 200, 20, juce::Justification::centredRight);
 
     // 4 Master Sub-Module Frames
     auto drawModuleFrame = [&g](juce::Rectangle<int> r, const juce::String& title)
@@ -409,48 +422,61 @@ void MyDreamSequencerEditor::paint(juce::Graphics& g)
         g.drawText(title, r.getX() + 10, r.getY() + 4, r.getWidth() - 20, 16, juce::Justification::centredLeft);
     };
 
-    const int topY = 24;
-    const int topH = 136;
-    drawModuleFrame({ 16,  topY, 316, topH }, "CLOCK");
-    drawModuleFrame({ 340, topY, 266, topH }, "SEQUENCE");
-    drawModuleFrame({ 614, topY, 252, topH }, "QUANTIZER");
-    drawModuleFrame({ 874, topY, 250, topH }, "MOD & MIDI");
+    const int topY = 28;
+    const int topH = 134;
+    drawModuleFrame({ 24,  topY, 320, topH }, "CLOCK");
+    drawModuleFrame({ 352, topY, 270, topH }, "SEQUENCE");
+    drawModuleFrame({ 630, topY, 258, topH }, "QUANTIZER");
+    drawModuleFrame({ 896, topY, 260, topH }, "MOD & MIDI");
 
-    // Pattern Bank Strip (y = 166..202)
+    // Pattern Bank Strip (y = 168..202)
     g.setColour(mds::Palette::panelBg);
-    g.fillRoundedRectangle(16.0f, 166.0f, static_cast<float>(getWidth() - 32), 36.0f, 4.0f);
+    g.fillRoundedRectangle(24.0f, 168.0f, static_cast<float>(getWidth() - 48), 34.0f, 4.0f);
     g.setColour(mds::Palette::panelBorder);
-    g.drawRoundedRectangle(16.0f, 166.0f, static_cast<float>(getWidth() - 32), 36.0f, 4.0f, 1.0f);
+    g.drawRoundedRectangle(24.0f, 168.0f, static_cast<float>(getWidth() - 48), 34.0f, 4.0f, 1.0f);
     g.setColour(mds::Palette::amber);
     g.setFont(juce::Font(juce::FontOptions(10.0f, juce::Font::bold)));
-    g.drawText("PATTERN BANK", 26, 166, 96, 36, juce::Justification::centredLeft);
+    g.drawText("PATTERN BANK", 34, 168, 96, 34, juce::Justification::centredLeft);
 
-    // Left Row Legend Strip
-    const int bayY = 208;
-    const int bayH = 392;
-    g.setColour(mds::Palette::panelBg.withAlpha(0.7f));
-    g.fillRoundedRectangle(16.0f, static_cast<float>(bayY), 68.0f, static_cast<float>(bayH), 4.0f);
+    // Pin color legend dots
+    const struct { const char* name; juce::Colour col; int x; } pinLegend[4] = {
+        { "NOTE", mds::Palette::pinIvory, 738 },
+        { "ACC",  mds::Palette::pinRed,   788 },
+        { "SLD",  mds::Palette::pinCyan,  832 },
+        { "A+S",  mds::Palette::pinGold,  876 }
+    };
+    for (const auto& item : pinLegend)
+    {
+        mds::ModularLookAndFeel::drawGhielmettiPin(g, { static_cast<float>(item.x), 185.0f }, 4.5f, item.col, false);
+        g.setColour(mds::Palette::silkscreenDim);
+        g.setFont(juce::Font(juce::FontOptions(8.5f, juce::Font::bold)));
+        g.drawText(item.name, item.x + 7, 177, 34, 16, juce::Justification::centredLeft);
+    }
+
+    // Left Row Legend Strip for compact sub-strips (y = 556..674)
+    const int stripY = 556;
+    const int stripH = 118;
+    g.setColour(mds::Palette::panelBg.withAlpha(0.75f));
+    g.fillRoundedRectangle(24.0f, static_cast<float>(stripY), 64.0f, static_cast<float>(stripH), 4.0f);
     g.setColour(mds::Palette::panelBorder);
-    g.drawRoundedRectangle(16.0f, static_cast<float>(bayY), 68.0f, static_cast<float>(bayH), 4.0f, 1.0f);
+    g.drawRoundedRectangle(24.0f, static_cast<float>(stripY), 64.0f, static_cast<float>(stripH), 4.0f, 1.0f);
 
     auto drawRowLabel = [&g](int y, int h, const juce::String& text, juce::Colour col)
     {
         g.setColour(col);
-        g.setFont(juce::Font(juce::FontOptions(10.0f, juce::Font::bold)));
-        g.drawText(text, 18, y, 64, h, juce::Justification::centred);
+        g.setFont(juce::Font(juce::FontOptions(9.5f, juce::Font::bold)));
+        g.drawText(text, 26, y, 60, h, juce::Justification::centred);
     };
 
-    drawRowLabel(bayY + 4,   34, "STEP",   mds::Palette::silkscreen);
-    drawRowLabel(bayY + 40,  84, "PITCH\nCV", mds::Palette::amber);
-    drawRowLabel(bayY + 132, 78, "VEL /\nCC", mds::Palette::cyanLed);
-    drawRowLabel(bayY + 222, 34, "GATE",   mds::Palette::amber);
-    drawRowLabel(bayY + 264, 34, "SLIDE",  mds::Palette::cyanLed);
-    drawRowLabel(bayY + 306, 34, "ACC",    mds::Palette::redLed);
-    drawRowLabel(bayY + 348, 34, "SKIP",   mds::Palette::silkscreenDim);
+    drawRowLabel(stripY + 4,  20, "NOTE",    mds::Palette::amber);
+    drawRowLabel(stripY + 28, 40, "VEL /\nCC", mds::Palette::cyanLed);
+    drawRowLabel(stripY + 73, 19, "GT / SL", mds::Palette::silkscreen);
+    drawRowLabel(stripY + 95, 19, "AC / SK", mds::Palette::silkscreenDim);
 
     // Bottom Patch Bay & OLED
-    const int botY = 608;
-    const int botH = 68;
+    const int botY = 680;
+    const int botH = 64;
+    juce::ignoreUnused(botH);
 
     // 5 Patch Jacks
     const char* jackNames[5] = { "CLK", "GATE", "CV A", "CV B", "MIDI" };
@@ -464,12 +490,12 @@ void MyDreamSequencerEditor::paint(juce::Graphics& g)
     {
         mds::ModularLookAndFeel::drawPatchJack(
             g,
-            juce::Rectangle<float>(18.0f + static_cast<float>(i) * 54.0f, static_cast<float>(botY + 4), 50.0f, 58.0f),
+            juce::Rectangle<float>(26.0f + static_cast<float>(i) * 54.0f, static_cast<float>(botY + 3), 50.0f, 58.0f),
             jackNames[i], jackCols[i], jackStates[i]);
     }
 
     // OLED Telemetry Display
-    const juce::Rectangle<float> oledRect(298.0f, static_cast<float>(botY + 6), 310.0f, 54.0f);
+    const juce::Rectangle<float> oledRect(306.0f, static_cast<float>(botY + 5), 318.0f, 54.0f);
     g.setColour(mds::Palette::oledBg);
     g.fillRoundedRectangle(oledRect, 4.0f);
     g.setColour(mds::Palette::panelBorder);
@@ -492,99 +518,105 @@ void MyDreamSequencerEditor::paint(juce::Graphics& g)
 
 void MyDreamSequencerEditor::resized()
 {
-    // 1. CLOCK (16, 24, 316, 136)
-    runButton.setBounds(24, 48, 62, 30);
-    resetButton.setBounds(24, 84, 62, 24);
-    syncLabel.setBounds(24, 112, 62, 12);
-    syncBox.setBounds(24, 126, 62, 22);
+    // 1. CLOCK (24, 28, 320, 134)
+    runButton.setBounds(32, 50, 62, 30);
+    resetButton.setBounds(32, 86, 62, 24);
+    syncLabel.setBounds(32, 114, 62, 12);
+    syncBox.setBounds(32, 128, 62, 22);
 
-    tempoLabel.setBounds(94, 46, 68, 13);
-    tempoKnob.setBounds(98, 60, 60, 60);
-    tempoValLabel.setBounds(94, 126, 68, 22);
+    tempoLabel.setBounds(102, 48, 68, 13);
+    tempoKnob.setBounds(106, 62, 60, 60);
+    tempoValLabel.setBounds(102, 128, 68, 22);
 
-    rateLabel.setBounds(170, 46, 72, 13);
-    rateBox.setBounds(170, 62, 72, 24);
+    rateLabel.setBounds(178, 48, 72, 13);
+    rateBox.setBounds(178, 64, 72, 24);
 
-    swingLabel.setBounds(250, 46, 68, 13);
-    swingKnob.setBounds(254, 60, 60, 60);
-    swingValLabel.setBounds(250, 126, 68, 22);
+    swingLabel.setBounds(258, 48, 68, 13);
+    swingKnob.setBounds(262, 62, 60, 60);
+    swingValLabel.setBounds(258, 128, 68, 22);
 
-    // 2. SEQUENCE (340, 24, 266, 136)
-    directionLabel.setBounds(348, 46, 68, 13);
-    directionBox.setBounds(348, 62, 68, 24);
+    // 2. SEQUENCE (352, 28, 270, 134)
+    directionLabel.setBounds(360, 48, 68, 13);
+    directionBox.setBounds(360, 64, 68, 24);
 
-    startStepLabel.setBounds(422, 46, 54, 13);
-    startStepKnob.setBounds(423, 61, 52, 52);
-    startStepValLabel.setBounds(422, 126, 54, 22);
+    startStepLabel.setBounds(434, 48, 54, 13);
+    startStepKnob.setBounds(435, 63, 52, 52);
+    startStepValLabel.setBounds(434, 128, 54, 22);
 
-    endStepLabel.setBounds(482, 46, 54, 13);
-    endStepKnob.setBounds(483, 61, 52, 52);
-    endStepValLabel.setBounds(482, 126, 54, 22);
+    endStepLabel.setBounds(494, 48, 54, 13);
+    endStepKnob.setBounds(495, 63, 52, 52);
+    endStepValLabel.setBounds(494, 128, 54, 22);
 
-    gateLenLabel.setBounds(542, 46, 56, 13);
-    gateLenKnob.setBounds(544, 61, 52, 52);
-    gateLenValLabel.setBounds(542, 126, 56, 22);
+    gateLenLabel.setBounds(554, 48, 58, 13);
+    gateLenKnob.setBounds(557, 63, 52, 52);
+    gateLenValLabel.setBounds(554, 128, 58, 22);
 
-    // 3. QUANTIZER (614, 24, 252, 136)
-    rootLabel.setBounds(622, 46, 58, 13);
-    rootBox.setBounds(622, 62, 58, 24);
+    // 3. QUANTIZER (630, 28, 258, 134)
+    rootLabel.setBounds(638, 48, 58, 13);
+    rootBox.setBounds(638, 64, 58, 24);
 
-    octaveLabel.setBounds(686, 46, 54, 13);
-    octaveKnob.setBounds(687, 61, 52, 52);
-    octaveValLabel.setBounds(686, 126, 54, 22);
+    octaveLabel.setBounds(702, 48, 54, 13);
+    octaveKnob.setBounds(703, 63, 52, 52);
+    octaveValLabel.setBounds(702, 128, 54, 22);
 
-    scaleLabel.setBounds(746, 46, 112, 13);
-    scaleBox.setBounds(746, 62, 112, 24);
+    scaleLabel.setBounds(762, 48, 116, 13);
+    scaleBox.setBounds(762, 64, 116, 24);
 
-    rangeLabel.setBounds(746, 104, 112, 13);
-    rangeBox.setBounds(746, 120, 112, 24);
+    rangeLabel.setBounds(762, 106, 116, 13);
+    rangeBox.setBounds(762, 122, 116, 24);
 
-    // 4. MOD & MIDI (874, 24, 250, 136)
-    rowBTargetLabel.setBounds(882, 46, 104, 13);
-    rowBTargetBox.setBounds(882, 62, 104, 24);
+    // 4. MOD & MIDI (896, 28, 260, 134)
+    rowBTargetLabel.setBounds(904, 48, 108, 13);
+    rowBTargetBox.setBounds(904, 64, 108, 24);
 
-    midiInLabel.setBounds(882, 104, 104, 13);
-    midiInBox.setBounds(882, 120, 104, 24);
+    midiInLabel.setBounds(904, 106, 108, 13);
+    midiInBox.setBounds(904, 122, 108, 24);
 
-    midiChLabel.setBounds(992, 46, 54, 13);
-    midiChKnob.setBounds(993, 61, 52, 52);
-    midiChValLabel.setBounds(992, 126, 54, 22);
+    midiChLabel.setBounds(1018, 48, 54, 13);
+    midiChKnob.setBounds(1019, 63, 52, 52);
+    midiChValLabel.setBounds(1018, 128, 54, 22);
 
-    glideCCButton.setBounds(1052, 62, 64, 30);
+    glideCCButton.setBounds(1078, 64, 68, 30);
 
-    // Pattern Bank Strip (y = 166..202)
-    int px = 128;
+    // Pattern Bank Strip (y = 168..202)
+    int px = 134;
     for (int i = 0; i < MyDreamSequencerProcessor::kNumPatterns; ++i)
     {
-        patternButtons[static_cast<size_t>(i)].setBounds(px, 171, 42, 26);
-        px += 46;
+        patternButtons[static_cast<size_t>(i)].setBounds(px, 172, 40, 26);
+        px += 44;
     }
-    px += 10;
-    savePatBtn.setBounds(px, 171, 52, 26);
-    copyPatBtn.setBounds(px + 56, 171, 52, 26);
-    pastePatBtn.setBounds(px + 112, 171, 54, 26);
-    clearPatBtn.setBounds(px + 170, 171, 46, 26);
+    px += 8;
+    savePatBtn.setBounds(px, 172, 48, 26);
+    copyPatBtn.setBounds(px + 52, 172, 48, 26);
+    pastePatBtn.setBounds(px + 104, 172, 50, 26);
+    clearPatBtn.setBounds(px + 158, 172, 44, 26);
 
-    presetLabel.setBounds(870, 171, 58, 26);
-    presetBox.setBounds(934, 171, 182, 26);
+    presetLabel.setBounds(918, 172, 52, 26);
+    presetBox.setBounds(974, 172, 174, 26);
 
-    // 16 Step Columns (x = 90..1124, width = 1034, ~64px each)
-    const int startX = 90;
-    const int colW = 64;
-    const int bayY = 208;
-    const int bayH = 392;
+    // Center Ghielmetti Pin-Matrix (x = 24..1156, y = 208..552)
+    pinMatrix.setBounds(24, 208, 1132, 344);
+
+    // 16 Compact Step Sub-Strips aligned pixel-for-pixel with PinMatrixComponent columns
+    const float gridX = 24.0f + static_cast<float>(mds::PinMatrixComponent::kRulerWidth);
+    const float gridW = 1132.0f - static_cast<float>(mds::PinMatrixComponent::kRulerWidth);
+    const float colW = gridW / 16.0f;
+    const int stripY = 556;
+    const int stripH = 118;
+
     for (int i = 0; i < 16; ++i)
     {
-        const int groupGap = (i / 4) * 3;
-        stepColumns[static_cast<size_t>(i)]->setBounds(startX + i * colW + groupGap, bayY, colW - 2, bayH);
+        const int x0 = static_cast<int>(std::round(gridX + static_cast<float>(i) * colW));
+        const int x1 = static_cast<int>(std::round(gridX + static_cast<float>(i + 1) * colW));
+        stepColumns[static_cast<size_t>(i)]->setBounds(x0, stripY, x1 - x0, stripH);
     }
 
-    // Bottom Utility Bar (y = 608)
-    const int botY = 620;
-    rndPitchBtn.setBounds(624, botY, 72, 28);
-    rndGateBtn.setBounds(702, botY, 72, 28);
-    mutateBtn.setBounds(780, botY, 64, 28);
-    shiftLeftBtn.setBounds(850, botY, 54, 28);
-    shiftRightBtn.setBounds(910, botY, 54, 28);
-    panicBtn.setBounds(974, botY, 146, 28);
+    // Bottom Utility Bar (y = 680)
+    const int botY = 692;
+    rndPitchBtn.setBounds(636, botY, 74, 28);
+    rndGateBtn.setBounds(716, botY, 74, 28);
+    mutateBtn.setBounds(796, botY, 66, 28);
+    shiftLeftBtn.setBounds(868, botY, 56, 28);
+    shiftRightBtn.setBounds(930, botY, 56, 28);
+    panicBtn.setBounds(996, botY, 152, 28);
 }

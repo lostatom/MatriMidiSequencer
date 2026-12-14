@@ -20,6 +20,17 @@ namespace Palette
     inline const juce::Colour cyanLed         { 0xFF38D4FF };
     inline const juce::Colour oledBg          { 0xFF0A0D10 };
     inline const juce::Colour oledText        { 0xFF69F0AE };
+
+    // Matrisequencer 250 / French Lab Palette
+    inline const juce::Colour woodDark        { 0xFF3A2213 };
+    inline const juce::Colour woodMid         { 0xFF5A3720 };
+    inline const juce::Colour woodLight       { 0xFF73492D };
+    inline const juce::Colour matrixBg        { 0xFF111316 };
+    inline const juce::Colour matrixBezel     { 0xFF7A818A };
+    inline const juce::Colour pinIvory        { 0xFFECE7DA };
+    inline const juce::Colour pinRed          { 0xFFFF3B30 };
+    inline const juce::Colour pinCyan         { 0xFF32C5FF };
+    inline const juce::Colour pinGold         { 0xFFFFB03A };
 }
 
 class ModularLookAndFeel : public juce::LookAndFeel_V4
@@ -32,6 +43,14 @@ public:
                           float sliderPosProportional,
                           float rotaryStartAngle,
                           float rotaryEndAngle,
+                          juce::Slider& slider) override;
+
+    void drawLinearSlider(juce::Graphics& g,
+                          int x, int y, int width, int height,
+                          float sliderPos,
+                          float minSliderPos,
+                          float maxSliderPos,
+                          juce::Slider::SliderStyle style,
                           juce::Slider& slider) override;
 
     void drawToggleButton(juce::Graphics& g,
@@ -67,6 +86,14 @@ public:
                               bool ledOn);
 
     static void drawRackScrew(juce::Graphics& g, juce::Point<float> center, float radius);
+
+    static void drawWoodCheek(juce::Graphics& g, juce::Rectangle<float> bounds, bool isLeft);
+
+    static void drawGhielmettiPin(juce::Graphics& g,
+                                  juce::Point<float> center,
+                                  float radius,
+                                  juce::Colour pinColour,
+                                  bool isActivePlayhead);
 
     static void styleEditableReadout(juce::Label& label, juce::Colour textCol, float fontSize = 11.0f);
 };

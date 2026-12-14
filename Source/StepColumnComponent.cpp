@@ -1,4 +1,6 @@
 #include "StepColumnComponent.h"
+#include <algorithm>
+#include <cmath>
 
 namespace mds
 {
@@ -6,26 +8,17 @@ namespace mds
 StepColumnComponent::StepColumnComponent(int stepIndex, juce::AudioProcessorValueTreeState& apvts)
     : stepIdx(stepIndex), apvtsRef(apvts)
 {
-    auto setupKnob = [this](juce::Slider& s, bool cream, juce::Colour fillCol)
-    {
-        s.setSliderStyle(juce::Slider::RotaryVerticalDrag);
-        s.setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
-        s.getProperties().set("creamKnob", cream);
-        s.setColour(juce::Slider::rotarySliderFillColourId, fillCol);
-        addAndMakeVisible(s);
-    };
-
-    setupKnob(pitchKnob, true, Palette::amber);
-    setupKnob(modKnob, false, Palette::cyanLed);
-
-    ModularLookAndFeel::styleEditableReadout(noteLabel, Palette::silkscreen, 11.0f);
+    ModularLookAndFeel::styleEditableReadout(noteLabel, Palette::silkscreen, 10.5f);
     addAndMakeVisible(noteLabel);
 
-    ModularLookAndFeel::styleEditableReadout(modLabel, Palette::cyanLed.withAlpha(0.95f), 10.5f);
-    addAndMakeVisible(modLabel);
+    modSlider.setSliderStyle(juce::Slider::LinearHorizontal);
+    modSlider.setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
+    modSlider.setColour(juce::Slider::trackColourId, Palette::cyanLed);
+    modSlider.onDoubleClickEdit = [this] { modLabel.showEditor(); };
+    addAndMakeVisible(modSlider);
 
-    pitchKnob.onDoubleClickEdit = [this] { noteLabel.showEditor(); };
-    modKnob.onDoubleClickEdit = [this] { modLabel.showEditor(); };
+    ModularLookAndFeel::styleEditableReadout(modLabel, Palette::cyanLed.withAlpha(0.95f), 10.0f);
+    addAndMakeVisible(modLabel);
 
     noteLabel.onCommitText = [this](const juce::String& entered)
     {
@@ -39,8 +32,8 @@ StepColumnComponent::StepColumnComponent(int stepIndex, juce::AudioProcessorValu
                 param->endChangeGesture();
             }
         }
-        const int midiNote = quantizePitchCV(static_cast<float>(pitchKnob.getValue()),
-                                             cachedRoot, cachedOctave, cachedScale, cachedRange, 0);
+        const float pitchVal = apvtsRef.getRawParameterValue(MyDreamSequencerProcessor::stepParamId(stepIdx, "pitch"))->load();
+        const int midiNote = quantizePitchCV(pitchVal, cachedRoot, cachedOctave, cachedScale, cachedRange, 0);
         noteLabel.setText(midiNoteToName(midiNote), juce::dontSendNotification);
     };
 
@@ -63,7 +56,7 @@ StepColumnComponent::StepColumnComponent(int stepIndex, juce::AudioProcessorValu
                 }
             }
         }
-        const int modVal = static_cast<int>(std::round(modKnob.getValue()));
+        const int modVal = static_cast<int>(std::round(modSlider.getValue()));
         modLabel.setText(juce::String(modVal), juce::dontSendNotification);
     };
 
@@ -78,10 +71,8 @@ StepColumnComponent::StepColumnComponent(int stepIndex, juce::AudioProcessorValu
     setupBtn(accentButton, Palette::redLed);
     setupBtn(skipButton, Palette::silkscreenDim);
 
-    pitchAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(
-        apvts, MyDreamSequencerProcessor::stepParamId(stepIdx, "pitch"), pitchKnob);
     modAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(
-        apvts, MyDreamSequencerProcessor::stepParamId(stepIdx, "mod"), modKnob);
+        apvts, MyDreamSequencerProcessor::stepParamId(stepIdx, "mod"), modSlider);
     gateAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(
         apvts, MyDreamSequencerProcessor::stepParamId(stepIdx, "gate"), gateButton);
     slideAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(
@@ -110,14 +101,14 @@ void StepColumnComponent::updateReadouts(int rootNote, int octave, ScaleType sca
 
     if (!noteLabel.isBeingEdited())
     {
-        const int midiNote = quantizePitchCV(static_cast<float>(pitchKnob.getValue()),
-                                             rootNote, octave, scale, pitchRange, 0);
+        const float pitchVal = apvtsRef.getRawParameterValue(MyDreamSequencerProcessor::stepParamId(stepIdx, "pitch"))->load();
+        const int midiNote = quantizePitchCV(pitchVal, rootNote, octave, scale, pitchRange, 0);
         noteLabel.setText(midiNoteToName(midiNote), juce::dontSendNotification);
     }
 
     if (!modLabel.isBeingEdited())
     {
-        const int modVal = static_cast<int>(std::round(modKnob.getValue()));
+        const int modVal = static_cast<int>(std::round(modSlider.getValue()));
         modLabel.setText(juce::String(modVal), juce::dontSendNotification);
     }
 
@@ -131,54 +122,37 @@ void StepColumnComponent::updateReadouts(int rootNote, int octave, ScaleType sca
 
 void StepColumnComponent::paint(juce::Graphics& g)
 {
-    auto bounds = getLocalBounds().toFloat().reduced(1.5f);
-
+    auto bounds = getLocalBounds().toFloat().reduced(1.0f);
     const bool isBeatStart = (stepIdx % 4 == 0);
     const juce::Colour bg = isActiveStep
-                                ? Palette::amber.withAlpha(0.10f)
-                                : (isBeatStart ? juce::Colour(0xFF21262D) : Palette::panelBg);
+                                ? Palette::redLed.withAlpha(0.12f)
+                                : (isBeatStart ? juce::Colour(0xFF1D2128) : Palette::panelBg);
 
     g.setColour(bg);
-    g.fillRoundedRectangle(bounds, 4.0f);
+    g.fillRoundedRectangle(bounds, 3.0f);
 
     g.setColour(isActiveStep ? Palette::amber.withAlpha(0.85f) : Palette::panelBorder);
-    g.drawRoundedRectangle(bounds, 4.0f, isActiveStep ? 1.4f : 1.0f);
-
-    // Step number + big vintage LED
-    auto topArea = bounds.removeFromTop(34.0f);
-    const float ledSize = 11.0f;
-    ModularLookAndFeel::drawLed(g,
-                                juce::Rectangle<float>(topArea.getCentreX() - ledSize * 0.5f,
-                                                       topArea.getY() + 4.0f,
-                                                       ledSize, ledSize),
-                                Palette::redLed,
-                                isActiveStep);
-
-    g.setColour(isActiveStep ? Palette::amber : (isBeatStart ? Palette::silkscreen : Palette::silkscreenDim));
-    g.setFont(juce::Font(juce::FontOptions(10.5f, juce::Font::bold)));
-    g.drawText(juce::String(stepIdx + 1).paddedLeft('0', 2),
-               topArea.withTrimmedTop(16.0f).toNearestInt(),
-               juce::Justification::centred);
+    g.drawRoundedRectangle(bounds, 3.0f, isActiveStep ? 1.2f : 0.8f);
 
     if (isSkipped)
     {
         g.setColour(juce::Colours::black.withAlpha(0.35f));
-        g.fillRoundedRectangle(bounds, 4.0f);
+        g.fillRoundedRectangle(bounds, 3.0f);
     }
 }
 
 void StepColumnComponent::resized()
 {
     const int w = getWidth();
-    pitchKnob.setBounds(3, 40, w - 6, 62);
-    noteLabel.setBounds(4, 104, w - 8, 20);
-    modKnob.setBounds(3, 132, w - 6, 56);
-    modLabel.setBounds(4, 190, w - 8, 20);
+    noteLabel.setBounds(3, 4, w - 6, 20);
+    modSlider.setBounds(3, 28, w - 6, 20);
+    modLabel.setBounds(3, 50, w - 6, 18);
 
-    gateButton.setBounds(3, 222, w - 6, 34);
-    slideButton.setBounds(3, 264, w - 6, 34);
-    accentButton.setBounds(3, 306, w - 6, 34);
-    skipButton.setBounds(3, 348, w - 6, 34);
+    const int halfW = (w - 8) / 2;
+    gateButton.setBounds(3, 73, halfW, 19);
+    slideButton.setBounds(5 + halfW, 73, w - (8 + halfW), 19);
+    accentButton.setBounds(3, 95, halfW, 19);
+    skipButton.setBounds(5 + halfW, 95, w - (8 + halfW), 19);
 }
 
 } // namespace mds

@@ -27,22 +27,19 @@ private:
     bool isSkipped = false;
 
     int cachedRoot = 0;
-    int cachedOctave = 0;
+    int cachedOctave = -1;
     ScaleType cachedScale = ScaleType::NaturalMinor;
     int cachedRange = 2;
 
-    DoubleClickEditableSlider pitchKnob;
-    DoubleClickEditableSlider modKnob;
-
     EditableReadoutLabel noteLabel;
+    DoubleClickEditableSlider modSlider;
     EditableReadoutLabel modLabel;
 
-    juce::ToggleButton gateButton { "GATE" };
-    juce::ToggleButton slideButton { "SLD" };
-    juce::ToggleButton accentButton { "ACC" };
-    juce::ToggleButton skipButton { "SKIP" };
+    juce::ToggleButton gateButton { "GT" };
+    juce::ToggleButton slideButton { "SL" };
+    juce::ToggleButton accentButton { "AC" };
+    juce::ToggleButton skipButton { "SK" };
 
-    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> pitchAttachment;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> modAttachment;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> gateAttachment;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> slideAttachment;

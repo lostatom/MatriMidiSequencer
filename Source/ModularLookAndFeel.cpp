@@ -100,6 +100,39 @@ void ModularLookAndFeel::drawRotarySlider(juce::Graphics& g,
     g.drawLine(px1, py1, px2, py2, 2.2f);
 }
 
+void ModularLookAndFeel::drawLinearSlider(juce::Graphics& g,
+                                          int x, int y, int width, int height,
+                                          float sliderPos,
+                                          float /*minSliderPos*/,
+                                          float /*maxSliderPos*/,
+                                          juce::Slider::SliderStyle /*style*/,
+                                          juce::Slider& slider)
+{
+    auto bounds = juce::Rectangle<float>(static_cast<float>(x), static_cast<float>(y),
+                                         static_cast<float>(width), static_cast<float>(height)).reduced(1.0f, 3.0f);
+
+    g.setColour(juce::Colour(0xFF0C0E12));
+    g.fillRoundedRectangle(bounds, 2.5f);
+    g.setColour(Palette::panelBorder);
+    g.drawRoundedRectangle(bounds, 2.5f, 0.9f);
+
+    const juce::Colour fillCol = slider.findColour(juce::Slider::trackColourId);
+    const float clampedPos = std::clamp(sliderPos, bounds.getX() + 1.0f, bounds.getRight() - 1.0f);
+    const float fillW = std::max(0.0f, clampedPos - bounds.getX() - 1.0f);
+
+    if (fillW > 0.5f)
+    {
+        auto fillRect = juce::Rectangle<float>(bounds.getX() + 1.0f, bounds.getY() + 1.0f,
+                                               fillW, bounds.getHeight() - 2.0f);
+        g.setColour(fillCol.withAlpha(0.55f));
+        g.fillRoundedRectangle(fillRect, 1.8f);
+    }
+
+    // Bright vertical cursor cap
+    g.setColour(fillCol.brighter(0.35f));
+    g.fillRoundedRectangle(clampedPos - 1.5f, bounds.getY() + 0.5f, 3.0f, bounds.getHeight() - 1.0f, 1.0f);
+}
+
 void ModularLookAndFeel::drawToggleButton(juce::Graphics& g,
                                           juce::ToggleButton& button,
                                           bool shouldDrawButtonAsHighlighted,
@@ -247,6 +280,67 @@ void ModularLookAndFeel::drawRackScrew(juce::Graphics& g, juce::Point<float> cen
     g.drawEllipse(center.x - radius, center.y - radius, radius * 2.0f, radius * 2.0f, 1.0f);
     g.drawLine(center.x - radius * 0.55f, center.y - radius * 0.3f,
                center.x + radius * 0.55f, center.y + radius * 0.3f, 1.4f);
+}
+
+void ModularLookAndFeel::drawWoodCheek(juce::Graphics& g, juce::Rectangle<float> bounds, bool isLeft)
+{
+    juce::ColourGradient woodGrad(
+        Palette::woodMid, bounds.getX(), bounds.getY(),
+        Palette::woodDark, bounds.getRight(), bounds.getY(), false);
+    g.setGradientFill(woodGrad);
+    g.fillRect(bounds);
+
+    // Subtle vertical wood grain lines
+    for (int i = 0; i < 6; ++i)
+    {
+        const float gx = bounds.getX() + 2.0f + static_cast<float>(i) * 2.4f;
+        if (gx < bounds.getRight() - 1.0f)
+        {
+            g.setColour((i % 2 == 0 ? Palette::woodLight : Palette::woodDark).withAlpha(0.28f));
+            g.drawLine(gx, bounds.getY(), gx, bounds.getBottom(), 1.0f);
+        }
+    }
+
+    // Inner bevel highlight
+    const float edgeX = isLeft ? bounds.getRight() - 1.0f : bounds.getX() + 1.0f;
+    g.setColour(Palette::woodLight.withAlpha(0.45f));
+    g.drawLine(edgeX, bounds.getY(), edgeX, bounds.getBottom(), 1.0f);
+
+    // Top & bottom recessed chassis bolts
+    drawRackScrew(g, { bounds.getCentreX(), bounds.getY() + 18.0f }, 4.2f);
+    drawRackScrew(g, { bounds.getCentreX(), bounds.getBottom() - 18.0f }, 4.2f);
+}
+
+void ModularLookAndFeel::drawGhielmettiPin(juce::Graphics& g,
+                                           juce::Point<float> center,
+                                           float radius,
+                                           juce::Colour pinColour,
+                                           bool isActivePlayhead)
+{
+    if (isActivePlayhead)
+    {
+        g.setColour(pinColour.withAlpha(0.35f));
+        g.fillEllipse(center.x - radius * 1.9f, center.y - radius * 1.9f, radius * 3.8f, radius * 3.8f);
+    }
+
+    // Drop shadow
+    g.setColour(juce::Colours::black.withAlpha(0.65f));
+    g.fillEllipse(center.x - radius + 1.0f, center.y - radius + 1.5f, radius * 2.0f, radius * 2.0f);
+
+    // Outer collar
+    g.setColour(pinColour.darker(0.45f));
+    g.fillEllipse(center.x - radius, center.y - radius, radius * 2.0f, radius * 2.0f);
+
+    // Inner 3D cap
+    const float innerR = radius * 0.76f;
+    juce::ColourGradient capGrad(pinColour.brighter(0.35f), center.x - innerR * 0.5f, center.y - innerR * 0.5f,
+                                 pinColour.darker(0.15f), center.x + innerR, center.y + innerR, true);
+    g.setGradientFill(capGrad);
+    g.fillEllipse(center.x - innerR, center.y - innerR, innerR * 2.0f, innerR * 2.0f);
+
+    // Specular highlight dot
+    g.setColour(juce::Colours::white.withAlpha(0.65f));
+    g.fillEllipse(center.x - innerR * 0.45f, center.y - innerR * 0.50f, innerR * 0.45f, innerR * 0.45f);
 }
 
 void ModularLookAndFeel::styleEditableReadout(juce::Label& label, juce::Colour textCol, float fontSize)

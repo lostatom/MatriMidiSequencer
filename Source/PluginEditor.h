@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ModularLookAndFeel.h"
+#include "PinMatrixComponent.h"
 #include "PluginProcessor.h"
 #include "StepColumnComponent.h"
 #include <juce_audio_processors/juce_audio_processors.h>
@@ -84,7 +85,10 @@ private:
     juce::TextButton clearPatBtn { "CLR" };
     juce::Label presetLabel;
 
-    // 16 Step Columns
+    // Center Ghielmetti Pin-Matrix
+    mds::PinMatrixComponent pinMatrix;
+
+    // 16 Step Columns (compact sub-strips)
     std::array<std::unique_ptr<mds::StepColumnComponent>, 16> stepColumns;
 
     // Bottom Utility Bar

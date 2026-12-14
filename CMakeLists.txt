@@ -45,6 +45,8 @@ target_sources(MyDreamSequencer
         Source/PluginEditor.h
         Source/StepColumnComponent.cpp
         Source/StepColumnComponent.h
+        Source/PinMatrixComponent.cpp
+        Source/PinMatrixComponent.h
         Source/ModularLookAndFeel.cpp
         Source/ModularLookAndFeel.h
         Source/SequencerEngine.cpp
